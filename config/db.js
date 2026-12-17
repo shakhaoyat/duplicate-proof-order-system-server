@@ -25,6 +25,7 @@ async function connectDB(uri) {
       .connect(mongoUri, {
         autoIndex: true,
         bufferCommands: false,
+        serverSelectionTimeoutMS: 5000,
       })
       .then((conn) => conn)
       .catch((err) => {

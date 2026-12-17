@@ -4,8 +4,6 @@ const { seedProducts } = require('../config/seed');
 const { assertProductionSafeConfig } = require('../config/authConfig');
 const { createApp } = require('../app');
 
-const app = createApp();
-
 let seedPromise = null;
 
 async function ensureReady() {
@@ -21,20 +19,20 @@ async function ensureReady() {
   await seedPromise;
 }
 
-/**
- * Vercel Serverless Function entry point.
- * Ensures config validation, cached MongoDB connection, and initial catalog seed
- * before handing the request to the Express app.
- */
-module.exports = async function handler(req, res) {
-  try {
-    await ensureReady();
-    return app(req, res);
-  } catch (error) {
-    console.error('[Serverless Init Error]', error.message);
-    return res.status(500).json({
-      success: false,
-      message: 'Server initialization error',
-    });
-  }
-};
+const app = createApp({
+  preRouteMiddleware: async (req, res, next) => {
+    try {
+      await ensureReady();
+      return next();
+    } catch (error) {
+      console.error('[Serverless Init Error]', error.message);
+      return res.status(500).json({
+        success: false,
+        message: 'Server configuration or database connection error',
+      });
+    }
+  },
+});
+
+// Export the Express app directly for Vercel's Node.js Serverless Runtime
+module.exports = app;

@@ -6,7 +6,7 @@ const orderRoutes = require('./routes/orderRoutes');
 const authRoutes = require('./routes/authRoutes');
 const { errorHandler } = require('./middleware/errorHandler');
 
-function createApp() {
+function createApp({ preRouteMiddleware } = {}) {
   const app = express();
 
   if (process.env.NODE_ENV === 'production') {
@@ -52,6 +52,10 @@ function createApp() {
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ success: true, status: 'ok' });
   });
+
+  if (typeof preRouteMiddleware === 'function') {
+    app.use(preRouteMiddleware);
+  }
 
   app.use('/api/auth', authRoutes);
   app.use('/api/products', productRoutes);
