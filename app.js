@@ -41,6 +41,14 @@ function createApp() {
   app.use(cookieParser());
   app.use(express.json({ limit: '100kb' }));
 
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      success: true,
+      service: 'Maison Obsidian API',
+      health: '/api/health',
+    });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ success: true, status: 'ok' });
   });

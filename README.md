@@ -17,9 +17,11 @@ Express.js + MongoDB REST API powering the **Duplicate-Proof Order Management Sy
 
 ```text
 server/
+├── api/
+│   └── index.js           # Vercel Serverless Function entry point (cached DB + seed + Express app)
 ├── config/
 │   ├── authConfig.js      # Production config guards, AUTH_SECRET validation, HttpOnly cookie options
-│   ├── db.js              # Mongoose connection setup
+│   ├── db.js              # Cached Mongoose connection (reused across warm serverless invocations)
 │   └── seed.js            # Initial boutique sneaker catalog seeding
 ├── controllers/
 │   ├── authController.js  # Register, login, logout (tokenVersion revocation), /me
@@ -128,6 +130,23 @@ npm test
 3. **Payload Fingerprinting:** Computes a deterministic SHA-256 `requestHash` over sorted `{ productId, quantity }`; reusing the same `Idempotency-Key` with different items/quantities returns `409 Conflict`.
 4. **Atomic Stock & Rollback:** Reserves stock with `Product.findOneAndUpdate({ _id, stock: { $gte: quantity } }, { $inc: { stock: -quantity } })`. If any item lacks stock, earlier reservations are restored and the `pending` claim is deleted.
 5. **Server-Side Pricing & Ownership:** Ignores any `userId` or price fields sent from the client.
+
+---
+
+## Deploying `server/` to Vercel (Separate Repository)
+
+This repository includes [`vercel.json`](./vercel.json) and [`api/index.js`](./api/index.js) so Express runs as a Vercel Serverless Function with cached MongoDB Atlas connections.
+
+Set these Environment Variables in the **Backend Vercel Project**:
+- `NODE_ENV=production`
+- `MONGO_URI=<your-mongodb-atlas-uri>`
+- `AUTH_SECRET=<32+-char-random-hex-secret>`
+- `ALLOW_DEMO_AUTH=false`
+- `CLIENT_URL=https://your-frontend.vercel.app` (exact frontend origin, no trailing slash)
+- `COOKIE_SAMESITE=none` (or `lax` if using the Next.js `/api/*` rewrite proxy on the frontend)
+- `JWT_EXPIRES_IN=7d`
+
+> **MongoDB Atlas Network Access:** Whitelist `0.0.0.0/0` (or Vercel IP ranges) in MongoDB Atlas Network Access so Vercel Serverless Functions can connect.
 
 ---
 
